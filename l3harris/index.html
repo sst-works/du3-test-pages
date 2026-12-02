@@ -433,7 +433,7 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
         <label class="l3f">Vehicle <select id="xVeh"><option value="">Choose a vehicle</option><option value="2778">NR2778 · Chevy Traverse</option><option value="2920">NR2920 · Chevy Equinox</option></select></label>
         <label class="l3f">Your name <input id="xWho" type="text" autocomplete="name" placeholder="e.g. Karl Ryan"></label>
       </div>
-      <label class="l3chk"><input id="xOver" type="checkbox"> Export override: an ad hoc copy, not a release. It is logged, changes no status, counts for nothing and never goes to eBuilder.</label>
+      <label class="l3chk"><input id="xOver" type="checkbox"> Export override: an ad hoc COPY, not a release. It can repackage a vehicle that is already released; the zip and every file in it are marked COPY. It is logged, changes no status, counts for nothing and never goes to eBuilder.</label>
       <div class="l3grid" id="xOverWrap" hidden>
         <label class="l3f">Reason (required) <input id="xWhy" type="text" placeholder="e.g. every final to date for Cabot, for the garage"></label>
         <label class="l3f">Delivered to (required) <input id="xTo" type="text" placeholder="e.g. Karl Ryan, L3Harris"></label>
@@ -446,6 +446,11 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
     </div>
   </section>
   <style>
+  #l3only .chal{border:2px solid #C8202C;background:#FFF5F5;border-radius:10px;padding:12px 14px;margin-top:10px}
+  #l3only .chalh{font-weight:800;color:#C8202C;margin-bottom:6px}
+  #l3only .chalb{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+  #l3only .chaly{background:#C8202C;color:#fff;border-color:#C8202C}
+  #l3only .chaly:disabled{opacity:.45;cursor:not-allowed}
   #l3only [hidden]{display:none!important}
   .l3stub{font-size:11px;font-weight:700;color:#0A4BD0;background:#EEF3FF;border:1px dashed #0A5CFF;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px;letter-spacing:.02em}
   .l3f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--ink)}
@@ -546,14 +551,32 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
       side.append(addb);
       var acts = el("div", "rvacts");
       function act(label, cls, fn){ var b = el("button", "l3btn" + (cls ? " " + cls : ""), label); b.type = "button"; b.addEventListener("click", fn); acts.append(b); }
-      act("Approve release", "pri", function(){ if (logRow(v.uid, "Approved release", v.icr)) { S.released[v.uid] = nowET(); save(); done(v.uid + " released (TEST). It drops off the list."); } });
-      act("Approve with open items", "", function(){ var ids = [].slice.call(ul.querySelectorAll("input:checked")).map(function(x){ return x.value; }); if (!ids.length) { alert0("Tick the open items you accept first."); return; } if (logRow(v.uid, "Approved with open items", "Accepted open: " + ids.join(", "))) { S.released[v.uid] = nowET(); save(); done(v.uid + " released with " + ids.join(", ") + " accepted open (TEST)."); } });
+      // Dan 12/2 10:02 AM ET: no release without a strong challenge; it changes the status permanently
+      act("Approve release", "pri", function(){ challenge("Approve release", "", function(why){ if (logRow(v.uid, "Approved release", v.icr + " · basis: " + why)) { S.released[v.uid] = nowET(); save(); done(v.uid + " released (TEST). It drops off the list."); } }); });
+      act("Approve with open items", "", function(){ var ids = [].slice.call(ul.querySelectorAll("input:checked")).map(function(x){ return x.value; }); if (!ids.length) { alert0("Tick the open items you accept first."); return; } challenge("Approve with open items", "Accepted open: " + ids.join(", "), function(why){ if (logRow(v.uid, "Approved with open items", "Accepted open: " + ids.join(", ") + " · basis: " + why)) { S.released[v.uid] = nowET(); save(); done(v.uid + " released with " + ids.join(", ") + " accepted open (TEST)."); } }); });
       act("Forward", "", function(){ var to = prompt0("Forward to (name)"); if (to && logRow(v.uid, "Forwarded", "To " + to)) done(v.uid + " forwarded to " + to + " (TEST)."); });
       act("Raise action item", "", function(){ var t = prompt0("Action item (what needs doing)"); if (t && logRow(v.uid, "Raised action item", t)) done("Action item logged for " + v.uid + " (TEST)."); });
       act("Request work order", "", function(){ var t = prompt0("Work order request (what the crew should do)"); if (t && logRow(v.uid, "Requested work order", t)) done("Work order request logged for " + v.uid + " (TEST)."); });
       side.append(acts);
       var inl = el("div"); side.append(inl);
       function prompt0(label){ var t = inl.querySelector("input"); if (t && t.dataset.l === label && t.value.trim()) { var v0 = t.value.trim(); inl.innerHTML = ""; return v0; } inl.innerHTML = ""; var l = el("label", "l3f", label); var i = document.createElement("input"); i.type = "text"; i.dataset.l = label; l.append(i); inl.append(l, el("p", "rvnote", "Type it, then press the same button again.")); i.focus(); return ""; }
+      function challenge(kind, extra, go){
+        if (!S.who) { who.focus(); alert0("Type your name first."); return; }
+        inl.innerHTML = ""; var c = el("div", "chal");
+        c.append(el("div", "chalh", "\u26a0 Release is permanent"));
+        c.append(el("p", "", "Releasing " + v.uid + " (" + v.icr + ") sets its status to ICR released for good. Its monthly completion counts from today, and it goes forward to the eBuilder batch. This page cannot undo it." + (extra ? " " + extra + "." : "")));
+        var l1 = el("label", "l3f", "Why is " + v.uid + " ready to release? (required, goes in the log)"); var w = document.createElement("textarea"); w.rows = 2; l1.append(w);
+        var l2 = el("label", "l3f", "Type " + v.uid + " to confirm"); var t = document.createElement("input"); t.type = "text"; t.autocomplete = "off"; l2.append(t);
+        var l3 = el("label", "l3chk"); var k = document.createElement("input"); k.type = "checkbox"; l3.append(k, document.createTextNode(" I, " + S.who + ", understand this cannot be undone."));
+        var row = el("div", "chalb"); var no = el("button", "l3btn", "Cancel"); no.type = "button"; var yes = el("button", "l3btn chaly", kind); yes.type = "button"; yes.disabled = true; row.append(no, yes);
+        c.append(l1, l2, l3, row); inl.append(c); w.focus();
+        var wait = 5, armed = false; yes.textContent = kind + " (" + wait + ")";
+        var tick = setInterval(function(){ wait--; if (wait <= 0) { clearInterval(tick); armed = true; yes.textContent = kind; } else yes.textContent = kind + " (" + wait + ")"; chk(); }, 1000);
+        function chk(){ yes.disabled = !(armed && w.value.trim().length >= 10 && t.value.trim().toUpperCase() === v.uid.toUpperCase() && k.checked); }
+        [w, t, k].forEach(function(x){ x.addEventListener("input", chk); x.addEventListener("change", chk); });
+        no.addEventListener("click", function(){ clearInterval(tick); inl.innerHTML = ""; });
+        yes.addEventListener("click", function(){ if (yes.disabled) return; clearInterval(tick); var why = w.value.trim(); inl.innerHTML = ""; go(why); });
+      }
       function done(t){ drawCand(); box.innerHTML = ""; box.append(el("p", "l3msg", t)); }
       grid.append(docw, side); box.append(el("h3", "", "Reviewing " + v.uid)); box.append(grid);
       box.scrollIntoView({behavior: "smooth", block: "start"});
@@ -602,7 +625,7 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
               m.textContent = q.jobId + ": " + label + (st.total && stage !== "queued" ? " " + (st.done || 0) + " of " + st.total : "") + (st.note ? " · " + st.note : "") + "…";
               if (stage !== "done") return setTimeout(poll, 3000);
               call({op: "export.result", board: "TEST", jobId: q.jobId, jobToken: q.jobToken}).then(function(r){
-                bar.style.width = "100%"; m.textContent = q.jobId + ": done" + (over.checked ? " (logged as an override copy, not a release)" : "") + ".";
+                bar.style.width = "100%"; m.textContent = q.jobId + ": done" + (over.checked ? " (logged as an override COPY, not a release)" : "") + ".";
                 res.hidden = false;
                 res.append(el("b", "", r.name || "Export"), el("div", "", mb(r.bytes || 0) + " · link valid until " + (r.expires || "24 h")), el("div", "sha", "SHA-256 " + (r.sha256 || "")));
                 if (/^https:\/\//.test(r.url || "")) { var a = el("a", "l3btn pri", "Download"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; res.append(a); }
