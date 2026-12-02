@@ -161,7 +161,7 @@ button.step:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .stepcard{position:sticky;top:var(--stick,16px);border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:#fff}
 .pcount{display:flex;align-items:baseline;gap:8px;margin:0 0 12px}.pcount b{font-size:30px;color:var(--red);font-weight:800}.pcount span{color:var(--muted);font-size:13px}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.pbtn{background:#0066FF;border-color:#0066FF;color:#fff;font-weight:800}.pbtn.pri{background:#0066FF;border-color:#0066FF;color:#fff}.pbtn:hover{background:#0052CC;border-color:#0052CC}.pbtn .ar{font-size:15px;font-weight:800;color:#fff;vertical-align:-1px}   /* Dan 12/2 9:03 AM ET: blue arrows, a visual aid, not a red flag */
+.pbtn{background:#D6E6FF;border:0;color:#0050C8;font-weight:700;border-radius:0;padding:9px 16px 9px 26px;clip-path:polygon(16px 0,100% 0,100% 100%,16px 100%,0 50%);transition:background .12s}.pbtn.pri{background:#D6E6FF;color:#0050C8;padding:9px 26px 9px 16px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%)}.pbtn:hover,.pbtn.pri:hover{background:#B5D1FF}.pbtn .ar{display:none}   /* Dan 12/2 9:06 AM ET: light blue, arrow-shaped */   /* Dan 12/2 9:03 AM ET: blue arrows, a visual aid, not a red flag */
 @media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr);gap:16px}
 .railcol{position:static}
 .rail{position:static;flex-direction:row;overflow-x:auto;padding:4px 0 8px}
