@@ -413,7 +413,7 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
 
   <section id="l3only">
     <h2><span class="n">8</span>L3Harris Only</h2>
-    <p class="lede">Release ICRs and build record exports. On TEST anyone can use this section, with no PIN, on TEST data only. Nothing here is saved to DU3 yet: it runs against a stand-in until the DU3 Gateway service is ready, and what you do is kept only in this browser.</p>
+    <p class="lede">Release ICRs and build record exports. On TEST anyone can use this section, with no PIN, on TEST data only. Exports are real: they build a zip of TEST records. ICR release still runs against a stand-in, kept only in this browser, until its records are ready.</p>
 
     <div class="l3sec" id="relbox"><span class="l3lock">🔒 L3HARRIS ONLY</span>
       <h3>ICR release <span class="l3stub">step 10 · TEST stand-in</span></h3>
@@ -425,20 +425,22 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
     </div>
 
     <div class="l3sec" id="expbox"><span class="l3lock">🔒 L3HARRIS ONLY</span>
-      <h3>Exports <span class="l3stub">TEST stand-in</span></h3>
-      <p class="l3note">Pick any combination of filters and build a zip of the final records. Leave a filter empty to include everything.</p>
+      <h3>Exports <span class="l3stub">TEST · real TEST records</span></h3>
+      <p class="l3note">Build a zip of one vehicle's final TEST records, with a SHA-256 for every file. The DU3 Export Service collects them from the TEST copies on Drive; it takes about a minute to start. Each run is logged in the Export Log with your name.</p>
       <div class="l3grid">
-        <label class="l3f">Date range <input id="xDate" type="text" placeholder="e.g. Sep 1 to Sep 30, or since Nov 15"></label>
-        <label class="l3f">Vehicles <input id="xVeh" type="text" placeholder="e.g. NR2778, NR2920"></label>
-        <label class="l3f">Type <input id="xType" type="text" placeholder="e.g. non-revenue, buses"></label>
-        <label class="l3f">Location <input id="xLoc" type="text" placeholder="e.g. Cabot, Albany"></label>
-        <label class="l3f">Line <input id="xLine" type="text" placeholder="e.g. Orange Line"></label>
+        <label class="l3f">Vehicle <select id="xVeh"><option value="">Choose a vehicle</option><option value="2778">NR2778 · Chevy Traverse</option><option value="2920">NR2920 · Chevy Equinox</option></select></label>
+        <label class="l3f">Your name <input id="xWho" type="text" autocomplete="name" placeholder="e.g. Karl Ryan"></label>
       </div>
       <label class="l3chk"><input id="xOver" type="checkbox"> Export override: an ad hoc copy, not a release. It is logged, changes no status, counts for nothing and never goes to eBuilder.</label>
-      <label class="l3f l3why" id="xWhyWrap" hidden>Why (for the export log) <input id="xWhy" type="text" placeholder="e.g. every final to date for Cabot, for the garage"></label>
-      <div class="l3row"><button type="button" class="l3btn pri" id="xGo">Build export</button><span class="l3msg" id="xMsg" role="status"></span></div>
+      <div class="l3grid" id="xOverWrap" hidden>
+        <label class="l3f">Reason (required) <input id="xWhy" type="text" placeholder="e.g. every final to date for Cabot, for the garage"></label>
+        <label class="l3f">Delivered to (required) <input id="xTo" type="text" placeholder="e.g. Karl Ryan, L3Harris"></label>
+      </div>
+      <div class="l3row"><button type="button" class="l3btn pri" id="xGo">Start export</button><span class="l3msg" id="xMsg" role="status" aria-live="polite"></span></div>
       <div class="l3bar" id="xBarWrap" hidden><div class="l3barfill" id="xBar"></div></div>
-      <p class="l3note l3small">If no file arrives, use the GitHub copy of this page: <a href="https://sst-works.github.io/du3-test-pages/l3harris/#l3only" target="_blank" rel="noopener">sst-works.github.io/du3-test-pages</a>.</p>
+      <div class="xres" id="xRes" hidden></div>
+      <p class="l3note l3small" id="xCloud" hidden>This Cloud view cannot reach the Export Service. Run exports from the GitHub copy of this page: <a href="https://sst-works.github.io/du3-test-pages/l3harris/#l3only" target="_blank" rel="noopener">sst-works.github.io/du3-test-pages</a>.</p>
+      <p class="l3note l3small">The download link is a Google Drive file. It opens for someone signed in to the DU3 Google account and stays valid for 24 hours.</p>
     </div>
   </section>
   <style>
@@ -458,6 +460,10 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
   .l3msg{font-size:13.5px;color:var(--ink)}.l3msg.err{color:var(--red);font-weight:700}
   .l3bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden;margin:6px 0 4px;max-width:640px}.l3barfill{height:100%;width:0;background:#C8102E;transition:width .25s}
   .l3small{font-size:12px;margin-top:8px}
+  .xres{margin:12px 0 4px;padding:12px 14px;border:1.5px solid #1E6B34;border-radius:10px;background:#F2F8F3;max-width:760px}
+  .xres b{color:var(--ink)}.xres .sha{font:12px ui-monospace,Menlo,Consolas,monospace;word-break:break-all;color:var(--body)}
+  .xres a.l3btn{display:inline-flex;align-items:center;text-decoration:none;margin-top:10px}
+  .l3f select{font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:9px;padding:9px 11px;min-height:44px;background:#fff;color:var(--ink)}
   .l3t td,.l3t th{font-size:13px}.l3t td.num{text-align:right}
   .rv{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
   .rvgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
@@ -482,7 +488,7 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
     var KEY = "du3test.l3only.v1", S = {log:[], notes:{}, released:{}, who:""};
     try { var raw = localStorage.getItem(KEY); if (raw) { var o = JSON.parse(raw); if (o && typeof o === "object") S = Object.assign(S, o); } } catch(e){}
     function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
-    var who = $("relWho"); who.value = S.who || ""; who.addEventListener("input", function(){ S.who = who.value.trim(); save(); });
+    var who = $("relWho"); who.value = S.who || ""; who.addEventListener("input", function(){ S.who = who.value.trim(); save(); var x = $("xWho"); if (x) x.value = who.value; });
 
     // ---------- ICR release ----------
     function openItems(uid){ return (D.items || []).filter(function(i){ return i.unit === uid && (i.status === "Open" || i.status === "Held"); }); }
@@ -552,50 +558,58 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
     }
     drawCand(); drawLog();
 
-    // ---------- exports (stand-in for the EXPORT service) ----------
-    var over = $("xOver"); over.addEventListener("change", function(){ $("xWhyWrap").hidden = !over.checked; });
-    function crc32(b){ var c, t = crc32.t || (crc32.t = (function(){ var a = []; for (var n = 0; n < 256; n++){ c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; a[n] = c >>> 0; } return a; })()); c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
-    function zip(files){ var enc = new TextEncoder(), parts = [], cen = [], off = 0;
-      function u16(n){ return [n & 255, (n >> 8) & 255]; } function u32(n){ return [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255]; }
-      files.forEach(function(f){ var nm = enc.encode(f.name), d = enc.encode(f.text), cr = crc32(d);
-        var lh = [].concat(u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0), u32(cr), u32(d.length), u32(d.length), u16(nm.length), u16(0));
-        parts.push(new Uint8Array(lh), nm, d);
-        cen.push([].concat(u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0), u32(cr), u32(d.length), u32(d.length), u16(nm.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off)), nm);
-        off += lh.length + nm.length + d.length; });
-      var cs = 0, cparts = []; cen.forEach(function(x, i){ if (i % 2 === 0) { var a = new Uint8Array(x); cparts.push(a); cs += a.length; } else { cparts.push(x); cs += x.length; } });
-      var end = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(cs), u32(off), u16(0)));
-      return new Blob(parts.concat(cparts, [end]), {type: "application/zip"}); }
-    var busy = false, DL = null;
-    try { if (window.claude && claude.use) claude.use("downloads").then(function(n){ DL = n; }).catch(function(){}); } catch(e){}
+    // ---------- exports: DU3 Export Service, TEST board (GATE, R-1717) ----------
+    var SVC = "https://script.google.com/macros/s/AKfycbwRyl36J5M_HqNqX416nG0SIjN58yM1nt1k3osk3qxV0_rTIYNdkg_vaiYuACsOmb6o/exec";
+    var over = $("xOver"), xw = $("xWho"); xw.value = S.who || "";
+    xw.addEventListener("input", function(){ S.who = xw.value.trim(); who.value = S.who; save(); });
+    who.addEventListener("input", function(){ xw.value = who.value; });
+    over.addEventListener("change", function(){ $("xOverWrap").hidden = !over.checked; });
+    var inCloud = !/github\.io$|^localhost$|^127\.|^$/.test(location.hostname);
+    if (inCloud) $("xCloud").hidden = false;
+    function call(body){
+      return fetch(SVC, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body), redirect: "follow"})
+        .then(function(r){ if (!r.ok) throw new Error("The Export Service answered " + r.status + "."); return r.json(); })
+        .then(function(j){ if (!j || j.ok === false) { var e = new Error((j && j.error) || "The Export Service refused the request."); e.svc = j; throw e; } return j; });
+    }
+    var STAGE = {queued: "Waiting to start", gathering: "Gathering records", hashing: "Checking hashes", zipping: "Zipping", checking: "Checking the zip", uploading: "Saving the zip", done: "Done"};
+    function mb(n){ return (n / 1048576).toFixed(1) + " MB"; }
+    var busy = false;
     $("xGo").addEventListener("click", function(){
-      if (busy) return; busy = true; var btn = $("xGo"), m = $("xMsg"), bw = $("xBarWrap"), bar = $("xBar");
-      m.className = "l3msg"; btn.disabled = true; bw.hidden = false; bar.style.width = "0";
-      if (over.checked && !$("xWhy").value.trim()) { m.className = "l3msg err"; m.textContent = "An export override needs a reason for the log."; btn.disabled = false; busy = false; bw.hidden = true; return; }
-      var f = {date: $("xDate").value.trim(), vehicles: $("xVeh").value.trim(), type: $("xType").value.trim(), location: $("xLoc").value.trim(), line: $("xLine").value.trim(), override: over.checked, why: $("xWhy").value.trim()};
-      var steps = [["Reading the filters", 1, 1], ["Finding the vehicles", 3, 3], ["Collecting records", 0, 24], ["Checking hashes", 0, 239], ["Writing index.html", 1, 1], ["Zipping", 1, 1]];
-      var si = 0, n = 0, total = steps.length;
-      function tick(){
-        var s = steps[si]; if (s[2] > 1) { n = Math.min(s[2], n + Math.ceil(s[2] / 8)); s[1] = n; }
-        m.textContent = s[0] + (s[2] > 1 ? " " + s[1] + " of " + s[2] : "") + "…";
-        bar.style.width = Math.round(100 * (si + (s[2] > 1 ? s[1] / s[2] : 1)) / total) + "%";
-        if (s[1] >= s[2]) { si++; n = 0; }
-        if (si < total) return setTimeout(tick, 180);
-        bar.style.width = "100%";
-        var stamp = new Date().toISOString().slice(0, 10);
-        var name = "TEST DATA SET - DU3 export " + stamp + (f.override ? " (override copy)" : "") + ".zip";
-        var readme = "TEST DATA SET\nThis is a stand-in export from the TEST dashboard. It holds no records.\nThe real export is built by the EXPORT service (R-1716, R-1717) once it exists.\n\nFilters:\n" + Object.keys(f).map(function(k){ return "  " + k + ": " + (f[k] === "" ? "(all)" : f[k]); }).join("\n") + "\nBuilt: " + nowET() + "\n";
-        var blob = zip([{name: "README.txt", text: readme}, {name: "index.html", text: "<!DOCTYPE html><meta charset=utf-8><title>TEST DATA SET export</title><h1>TEST DATA SET</h1><p>Stand-in export. No records.</p>"}]);
-        var okMsg = "Done: " + name + (f.override ? " (logged as an override copy, not a release)" : "") + ".";
-        if (DL) {
-          DL.save({filename: name, data: blob}).then(function(){ m.textContent = okMsg; })
-            .catch(function(e){ m.className = "l3msg err"; m.textContent = (e && e.code === "declined") ? "Download cancelled." : "The download could not be saved here. Use the GitHub copy of this page."; });
-        } else {
-          try { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000); m.textContent = okMsg; }
-          catch(e) { m.className = "l3msg err"; m.textContent = "The download was blocked here. Use the GitHub copy of this page."; }
-        }
-        btn.disabled = false; busy = false;
-      }
-      tick();
+      if (busy) return;
+      var btn = $("xGo"), m = $("xMsg"), bw = $("xBarWrap"), bar = $("xBar"), res = $("xRes"), veh = $("xVeh").value;
+      function fail(t){ m.className = "l3msg err"; m.textContent = t; btn.disabled = false; busy = false; }
+      m.className = "l3msg"; res.hidden = true; res.innerHTML = "";
+      if (!veh) return fail("Choose a vehicle first.");
+      if (!S.who) { xw.focus(); return fail("Type your name first, so the Export Log shows who ran it."); }
+      if (over.checked && (!$("xWhy").value.trim() || !$("xTo").value.trim())) return fail("An export override needs a reason and who it is delivered to.");
+      if (inCloud) return fail("This Cloud view cannot reach the Export Service. Use the GitHub copy of this page (link below).");
+      busy = true; btn.disabled = true; bw.hidden = false; bar.style.width = "2%"; m.textContent = "Starting…";
+      var q = {board: "TEST"};
+      call({op: "export.start", board: "TEST", filters: {vehicles: [veh]}, override: over.checked, reason: over.checked ? $("xWhy").value.trim() : "", deliverTo: over.checked ? $("xTo").value.trim() : "", runBy: S.who})
+        .then(function(j){
+          q.jobId = j.jobId; q.jobToken = j.jobToken; var pv = j.preview || {};
+          m.textContent = j.jobId + ": NR" + veh + ", " + (pv.files || "?") + " files, " + (pv.bytes ? mb(pv.bytes) : "?") + ". Waiting to start (about a minute)…";
+          var t0 = Date.now();
+          (function poll(){
+            call({op: "export.status", board: "TEST", jobId: q.jobId, jobToken: q.jobToken}).then(function(st){
+              var stage = st.stage || "";
+              if (stage === "error" || stage === "failed") return fail("The export stopped: " + (st.note || "no reason given") + ".");
+              var label = STAGE[stage] || stage, pct = Math.max(2, Math.min(100, +st.pct || 0));
+              if (stage === "queued") pct = Math.min(20, 2 + (Date.now() - t0) / 3000);
+              bar.style.width = pct + "%";
+              m.textContent = q.jobId + ": " + label + (st.total && stage !== "queued" ? " " + (st.done || 0) + " of " + st.total : "") + (st.note ? " · " + st.note : "") + "…";
+              if (stage !== "done") return setTimeout(poll, 3000);
+              call({op: "export.result", board: "TEST", jobId: q.jobId, jobToken: q.jobToken}).then(function(r){
+                bar.style.width = "100%"; m.textContent = q.jobId + ": done" + (over.checked ? " (logged as an override copy, not a release)" : "") + ".";
+                res.hidden = false;
+                res.append(el("b", "", r.name || "Export"), el("div", "", mb(r.bytes || 0) + " · link valid until " + (r.expires || "24 h")), el("div", "sha", "SHA-256 " + (r.sha256 || "")));
+                if (/^https:\/\//.test(r.url || "")) { var a = el("a", "l3btn pri", "Download"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; res.append(a); }
+                btn.disabled = false; busy = false;
+              }).catch(function(e){ fail("The zip was built but the link could not be fetched: " + e.message); });
+            }).catch(function(e){ fail("Lost touch with the Export Service: " + e.message + " Try again in a minute."); });
+          })();
+        })
+        .catch(function(e){ fail("The export did not start: " + e.message); });
     });
   });
   </script>
