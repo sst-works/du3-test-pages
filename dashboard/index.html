@@ -596,7 +596,7 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
     var VS = (D.vehicles || []).slice().sort(function(a, b){ return (b.step || 0) - (a.step || 0) || String(a.uid).localeCompare(String(b.uid)); });
     var byUnit = {}; VS.forEach(function(v){ byUnit[v.unit] = v; });
     var HAS = null;   // units with TEST records, from export.units
-    function vlab(v){ var mm = [v.make, v.model].filter(Boolean).join(" "); return [v.uid, mm, S.released[v.uid] ? "ICR released" : (v.status || "Pending")].filter(Boolean).join(" · ") + (HAS && !HAS[v.unit] ? " (no TEST records yet)" : ""); }
+    function vlab(v){ var mm = [v.make, v.model].filter(Boolean).join(" "); return [/^NR\d/.test(v.uid) ? v.uid : "NR (unit number to come)", mm, S.released[v.uid] ? "ICR released" : (v.status || "Pending")].filter(Boolean).join(" · ") + (HAS && !HAS[v.unit] ? " (no TEST records yet)" : ""); }
     function fillVeh(){
       var sel = $("xVeh"), keep = sel.value; sel.innerHTML = ""; var o0 = el("option", "", "Choose a vehicle"); o0.value = ""; sel.append(o0);
       var lst = $("xList"); var ticked = {}; [].forEach.call(lst.querySelectorAll("input:checked"), function(c){ ticked[c.value] = 1; }); lst.innerHTML = "";
@@ -633,7 +633,7 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
         if (my !== histSeq) return; tb.innerHTML = ""; var rows = j.rows || j.history || [];
         if (!rows.length) return msg("No earlier exports for " + (o.vehicles === "all" ? "any vehicle" : o.vehicles.length === 1 ? "NR" + o.vehicles[0] : "these vehicles") + ".");
         rows.forEach(function(r){ var tr = el("tr"); var vv = Array.isArray(r.vehicles) ? r.vehicles : String(r.vehicles || "").split(/[,\s]+/).filter(Boolean);
-          [r.when, r.jobId, r.kind + (r.countsForEBuilder && !/^none/i.test(r.countsForEBuilder) ? " · counts for eBuilder" : ""), vv.length > 3 ? vv.length + " vehicles" : vv.map(function(u){ return /^NR/.test(u) ? u : "NR" + u; }).join(", "), r.by].forEach(function(x){ tr.append(el("td", "", x == null ? "" : String(x))); });
+          [r.when, r.jobId, r.kind + (/release/i.test(r.kind || "") && r.countsForEBuilder && !/^(none|no|-|—)/i.test(String(r.countsForEBuilder)) ? " · counts for eBuilder" : (/release/i.test(r.kind || "") ? " · repeat, not counted" : "")), vv.length > 3 ? vv.length + " vehicles" : vv.map(function(u){ return /^NR/.test(u) ? u : "NR" + u; }).join(", "), r.by].forEach(function(x){ tr.append(el("td", "", x == null ? "" : String(x))); });
           var td = el("td"); td.append(el("div", "", r.zipName || r.result || "")); if (r.zipSha256) td.append(el("div", "sha", String(r.zipSha256).slice(0, 16) + "…")); tr.append(td); tb.append(tr); });
       }).catch(function(e){ if (my === histSeq) { tb.innerHTML = ""; msg("Could not read the Export Log: " + e.message); } });
     }
