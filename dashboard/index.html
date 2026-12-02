@@ -118,7 +118,7 @@ button.step:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .pchip{font-size:12px;font-weight:700;background:var(--soft);border-radius:999px;padding:4px 10px;color:var(--ink)}
 .pnav{display:flex;justify-content:space-between;gap:10px;margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
 .pbtn{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;cursor:pointer;color:var(--ink)}
-.pbtn:hover{border-color:var(--red)}
+.pbtn:hover{border-color:#0066FF}
 .pfoot{font-size:11px;color:var(--muted);margin-top:10px}
 .owed{margin-top:12px;font-size:12.5px;background:#FFF6DB;border-left:3px solid #E3B505;border-radius:6px;padding:8px 10px;color:var(--ink)}
 .owed b{color:#7A5A00}
@@ -161,7 +161,7 @@ button.step:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .stepcard{position:sticky;top:var(--stick,16px);border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:#fff}
 .pcount{display:flex;align-items:baseline;gap:8px;margin:0 0 12px}.pcount b{font-size:30px;color:var(--red);font-weight:800}.pcount span{color:var(--muted);font-size:13px}
 .pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.pbtn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.pbtn{background:#EAF2FF;border-color:#9DC0FF;color:#0050C8}.pbtn.pri{background:#EAF2FF;border-color:#9DC0FF;color:#0050C8}.pbtn .ar{font-size:15px;font-weight:800;color:#0066FF;vertical-align:-1px}   /* Dan 12/2 9:03 AM ET: blue arrows, a visual aid, not a red flag */
 @media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr);gap:16px}
 .railcol{position:static}
 .rail{position:static;flex-direction:row;overflow-x:auto;padding:4px 0 8px}
@@ -766,8 +766,8 @@ function openStep(s){
   if (vs.length) { const w = el("div", "pchips"); vs.slice(0, 60).forEach(v => w.append(lel("span", "pchip", v.uid))); card.append(w); }
   const nav = el("div", "pnav"); const prev = D.steps.find(q => q.n === s.n - 1), next = D.steps.find(q => q.n === s.n + 1);
   const go = q => () => { openStep(q); drawRail(); };
-  if (prev) { const b = el("button", "pbtn", "\u2190 " + prev.n + " " + prev.name); b.type = "button"; b.addEventListener("click", go(prev)); nav.append(b); } else nav.append(el("span"));
-  if (next) { const b = el("button", "pbtn pri", next.n + " " + next.name + " \u2192"); b.type = "button"; b.addEventListener("click", go(next)); nav.append(b); }
+  if (prev) { const b = el("button", "pbtn"); b.innerHTML = '<span class="ar">\u2190</span> '; b.append(prev.n + " " + prev.name); b.type = "button"; b.addEventListener("click", go(prev)); nav.append(b); } else nav.append(el("span"));
+  if (next) { const b = el("button", "pbtn pri", next.n + " " + next.name + " "); const ar = el("span", "ar", "\u2192"); b.append(ar); b.type = "button"; b.addEventListener("click", go(next)); nav.append(b); }
   card.append(nav, el("div", "pfoot", "From the Anatomy of an Installation (discussion draft); counts as of " + D.asOf + "."));
 }
 function dpBox(list){ const box = el("div", "pdp"); box.append(el("div", "pcap red", "DECISION POINTS"));
