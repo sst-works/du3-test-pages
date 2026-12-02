@@ -10,7 +10,7 @@
 :root{
   --red:#C8202C; --red-d:#9E1822; --ink:#1F2326; --body:#3A3F44; --muted:#6E747A;
   --line:#E3E5E8; --soft:#F6F7F8; --paper:#FFFFFF;
-  --s1:#E4E6E9; --s2:#F6D5D7; --s3:#EFB0B5; --s4:#E07A82; --s5:#C8202C;
+  --s1:#E4E6E9; --s2:#D6E6FA; --s3:#A9D8BB; --s4:#7CC39A; --s5:#2E8B57;   /* Dan 12/2 9:02 AM ET: progress reads green when good */
   --open:#C8202C; --waiting:#EFA3A9; --held:#9AA0A6; --done:#1F2326;
 }
 *{box-sizing:border-box}
@@ -62,12 +62,14 @@ h2 .n{color:var(--red);font-weight:800;font-size:21px;min-width:16px}
 .card .mm{color:var(--muted);font-size:13px}
 .pill{display:inline-block;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
 .pill.red{background:var(--red);color:#fff}
+.pill.green{background:#2E8B57;color:#fff}
+.pill.lgreen{background:#D3EEDC;color:#1B5E3A}
 .pill.pink{background:var(--s2);color:var(--red-d)}
 .pill.grey{background:var(--s1);color:var(--body)}
 .dots{display:flex;gap:4px;margin:16px 0 6px}
 .dots i{flex:1;height:8px;border-radius:4px;background:var(--s1)}
-.dots i.on{background:var(--red)}
-.dots i.now{background:var(--s4)}
+.dots i.on{background:#2E8B57}
+.dots i.now{background:#7CC39A}
 .dlab{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
 .facts{margin:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px}
 .facts dt{color:var(--muted)}
@@ -85,7 +87,7 @@ h2 .n{color:var(--red);font-weight:800;font-size:21px;min-width:16px}
 .step .cnt b{font-size:24px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
 .step .cnt span{font-size:11px;color:var(--muted)}
 .step.has .cnt b{color:var(--red)}
-.flowbar{height:4px;background:linear-gradient(90deg,var(--s1),var(--red));border-radius:2px;margin:10px 0 0}
+.flowbar{height:4px;background:linear-gradient(90deg,var(--s1),#2E8B57);border-radius:2px;margin:10px 0 0}
 .see{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px 28px}
 .see a{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12.5px;color:var(--ink);text-decoration:none;font-weight:600;background:#fff}
 .see a::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--red)}
@@ -222,8 +224,8 @@ button.step:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .tile:hover,.tile:focus{transform:translateY(-1px);box-shadow:0 4px 12px rgba(31,35,38,.14)}
 .tile .u{font-weight:700;font-size:13.5px;color:var(--ink);letter-spacing:-.01em}
 .tile .m{font-size:10px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile.st6,.tile.st7,.tile.st8{color:#fff}
-.tile.st6 .u,.tile.st7 .u,.tile.st8 .u{color:#fff}
+.tile.st7,.tile.st8,.tile.st9,.tile.st10,.tile.st11,.tile.st12{color:#fff}
+.tile.st7 .u,.tile.st8 .u,.tile.st9 .u,.tile.st10 .u,.tile.st11 .u,.tile.st12 .u{color:#fff}
 .tile.dim{opacity:.18}
 .tile{position:relative}
 .edot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 2px #fff}
@@ -659,7 +661,7 @@ function linked(text){ const frag = document.createDocumentFragment(); if (!LRE 
 const lel = (tag, cls, txt) => { const e = el(tag, cls); e.append(linked(txt)); return e; };
 
 // status palette: by flow step
-const STEPCOL0 = s => s >= 8 ? "var(--s5)" : s === 7 ? "#D4434C" : s === 6 ? "var(--s4)" : s >= 2 ? "var(--s2)" : "var(--s1)";
+const STEPCOL0 = s => s >= 12 ? "#1B5E3A" : s >= 8 ? "var(--s5)" : s === 7 ? "#4FA374" : s === 6 ? "var(--s4)" : s >= 2 ? "var(--s2)" : "var(--s1)";
 const STEPCOL = (s, st) => st === "In batch" ? "#CDD1D6" : STEPCOL0(s);
 const STATUS_ORDER = ["Pending","In batch","Requested","Rev 0 returned","Scheduled","Programmed and kitted","Marshalled","Installed","Records filed","ICR issued","ICR released","Ready to send","Transmitted","Accepted"];
 const ESC = {Green:"#2E8B57", Yellow:"#E3B505", Red:"#E8590C", Grey:"#C8202C"};   // Dan 12/2 8:59 AM ET: RED is held, GREEN is good; escalate moves to orange
@@ -710,7 +712,7 @@ const fok = D.vehicles.filter(v => v.type === "First of Kind").sort((a,b) => a.w
 fok.forEach(v => {
   const c = el("div", "card");
   const top = el("div", "top"); const l = el("div"); l.append(lel("div", "uid", v.uid), el("div", "mm", [v.year, v.make, v.model].filter(Boolean).join(" ")));
-  const done = v.icr ? "red" : v.step >= 6 ? "pink" : "grey";
+  const done = v.icr ? "green" : v.step >= 6 ? "lgreen" : "grey";
   top.append(l, el("span", "pill " + done, v.status)); c.append(top);
   if (v.prov) { const w = el("div", "owed"); w.append(el("b", null, "Paperwork owed by RL Controls. "), "Installed; the signed QA pages, witness page and photos are not yet received, so its records can\u2019t be filed. See "); w.append(linked(v.prov)); w.append(" (not issued)."); c.append(w); }
   const dots = el("div", "dots"); for (let s = 1; s <= 9; s++){ const i = el("i"); if (s < v.step || (s === v.step && v.step >= 6)) i.className = "on";
