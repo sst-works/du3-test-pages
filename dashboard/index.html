@@ -403,12 +403,12 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
     </div>
 
     <div class="l3sec" id="expbox"><span class="l3lock">🔒 L3HARRIS ONLY</span>
-      <h3>Exports <span class="l3stub">TEST · brochure Edition 7</span></h3>
+      <h3>Exports <span class="l3stub">TEST · real TEST records</span></h3>
       <p class="l3note">Build a zip of TEST records with a SHA-256 for every file. Photos go in as contact sheets. Run it as often as you like; every run is logged. Release exports are not made here: they come from ICR release.</p>
       <div class="l3f">Kind</div>
       <div class="xopts" role="radiogroup" aria-label="Kind">
-        <label class="l3chk"><input type="radio" name="xKind" value="copy" checked> <b>Override copy</b>: any vehicle, released or not. The zip and every file are marked COPY. Changes no status, counts for nothing.</label>
-        <label class="l3chk"><input type="radio" name="xKind" value="prov"> <b>Provisional</b>: a vehicle still in process. Every file is stamped with its step, status and the time it was read, and what is still missing.</label>
+        <label class="l3chk"><input type="radio" name="xKind" value="override" checked> <b>Override copy</b>: any vehicle, released or not. The zip and every file are marked COPY. Changes no status, counts for nothing.</label>
+        <label class="l3chk"><input type="radio" name="xKind" value="provisional"> <b>Provisional</b>: a vehicle still in process. Every file is stamped with its step, status and the time it was read, and what is still missing.</label>
       </div>
       <div class="l3f">Scope</div>
       <div class="xopts xrow" role="radiogroup" aria-label="Scope">
@@ -420,7 +420,7 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
       <div id="xOne"><label class="l3f">Vehicle <select id="xVeh"><option value="">Choose a vehicle</option></select></label></div>
       <div id="xSev" hidden><div class="xlist" id="xList"></div></div>
       <div id="xDates" class="l3grid" hidden>
-        <label class="l3f">Installed from <input id="xFrom" type="date"></label>
+        <label class="l3f">Records dated from <input id="xFrom" type="date"></label>
         <label class="l3f">to <input id="xTill" type="date"></label>
       </div>
       <p class="l3note l3small" id="xPick"></p>
@@ -431,13 +431,13 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
       </div>
       <details class="l3det" id="xHistBox" open><summary>Earlier exports for the chosen vehicles</summary>
         <div class="tblwrap" style="max-height:260px"><table class="l3t"><thead><tr><th>When (ET)</th><th>Job</th><th>Kind</th><th>Vehicles</th><th>Who</th><th>File · SHA-256</th></tr></thead><tbody id="xHist"></tbody></table></div>
-        <p class="l3note l3small">Stub: runs known to DASH plus runs from this browser, until the Export Service can list the Export Log (GATE, R-1717).</p>
+        <p class="l3note l3small">Read from the Export Log each time you change the choice.</p>
       </details>
       <div class="l3row"><button type="button" class="l3btn pri" id="xGo">Build export</button><span class="l3msg" id="xMsg" role="status" aria-live="polite"></span></div>
       <div class="l3bar" id="xBarWrap" hidden><div class="l3barfill" id="xBar"></div></div>
       <div class="xres" id="xRes" hidden></div>
       <p class="l3note l3small" id="xCloud" hidden>This Cloud view cannot reach the Export Service. Run exports from the GitHub copy of this page: <a href="https://sst-works.github.io/du3-test-pages/l3harris/#l3only" target="_blank" rel="noopener">sst-works.github.io/du3-test-pages</a>.</p>
-      <p class="l3note l3small">Today the Export Service builds one vehicle at a time, as an override copy, for NR2778 and NR2920. Other kinds and scopes run as a stub (no zip) until GATE's update is on TEST. Downloads: on TEST, anyone with the link, for 24 hours. On LIVE, named people only.</p>
+      <p class="l3note l3small">Several vehicles go in one zip, a folder per vehicle, up to about 48 MB. About a minute waiting, then 1 to 3 minutes per job; jobs run one after another. Downloads: on TEST, anyone with the link, for 24 hours. On LIVE, named people only.</p>
     </div>
   </section>
   <style>
@@ -581,88 +581,89 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
     }
     drawCand(); drawLog();
 
-    // ---------- exports: DU3 Export Service, TEST board (GATE, R-1717); screen per brochure Edition 7 (EXP-51, 56-58; R-1716) ----------
+    // ---------- exports: DU3 Export Service v0.3, TEST board (GATE, R-1717); screen per brochure Edition 7 (EXP-51, 54-58; R-1716) ----------
     var SVC = "https://script.google.com/macros/s/AKfycbwRyl36J5M_HqNqX416nG0SIjN58yM1nt1k3osk3qxV0_rTIYNdkg_vaiYuACsOmb6o/exec";
-    var LIVEVEH = {"2778": 1, "2920": 1};   // the TEST copies the service can read today
     var xw = $("xWho"); xw.value = S.who || "";
     xw.addEventListener("input", function(){ S.who = xw.value.trim(); who.value = S.who; save(); });
     who.addEventListener("input", function(){ xw.value = who.value; });
     var inCloud = !/github\.io$|^localhost$|^127\.|^$/.test(location.hostname);
     if (inCloud) $("xCloud").hidden = false;
-    var VS = (D.vehicles || []).slice().sort(function(a, b){ return (b.step || 0) - (a.step || 0) || String(a.uid).localeCompare(String(b.uid)); });
-    var vlab = function(v){ return v.uid + " · " + [v.make, v.model].filter(Boolean).join(" ") + " · " + (S.released[v.uid] ? "ICR released" : (v.status || "Pending")); };
-    VS.forEach(function(v){ var o = el("option", "", vlab(v)); o.value = v.unit; $("xVeh").append(o);
-      var l = el("label", "l3chk"); var c = document.createElement("input"); c.type = "checkbox"; c.value = v.unit; l.append(c, document.createTextNode(" " + vlab(v))); $("xList").append(l); });
-    var KNOWN = [   // runs reported on the board (R-1717); replaced by export.history when GATE adds it
-      {t: "2026-12-02 8:25 AM ET", job: "TEST-EXP-1", kind: "Ad hoc (GATE probe)", veh: ["2778"], who: "GATE", file: "13.4 MB", sha: ""},
-      {t: "2026-12-02 8:30 AM ET", job: "TEST-EXP-2", kind: "Override copy", veh: ["2920"], who: "GATE", file: "7.1 MB", sha: ""},
-      {t: "2026-12-02 8:45 AM ET", job: "TEST-EXP-3", kind: "Ad hoc (DASH probe)", veh: ["2920"], who: "DASH", file: "6.8 MB", sha: ""},
-      {t: "2026-12-02 8:53 AM ET", job: "TEST-EXP-4", kind: "Ad hoc", veh: ["2920"], who: "DASH (page test)", file: "TEST - 2026-12-02 DU3 Export NR2920 TEST-EXP-4.zip", sha: "8b4becefd931a0b1a1ba504efa5a02256f855f9d9663e8c04ad90c98cfb9ced9"},
-      {t: "2026-12-02 9:05 AM ET", job: "TEST-EXP-5", kind: "Ad hoc (GATE, link test)", veh: ["2920"], who: "GATE", file: "7.1 MB", sha: ""},
-      {t: "2026-12-02 9:57 AM ET", job: "TEST-EXP-6", kind: "Ad hoc", veh: ["2778"], who: "DASH (test for Dan)", file: "stalled at checking", sha: ""}];
-    S.xruns = S.xruns || [];
-    function radio(n){ var x = document.querySelector('#l3only input[name="' + n + '"]:checked'); return x ? x.value : ""; }
-    function chosen(){
-      var sc = radio("xScope");
-      if (sc === "one") return $("xVeh").value ? [$("xVeh").value] : [];
-      if (sc === "several") return [].slice.call($("xList").querySelectorAll("input:checked")).map(function(c){ return c.value; });
-      if (sc === "all") return VS.map(function(v){ return v.unit; });
-      var f = $("xFrom").value, t = $("xTill").value; if (!f && !t) return [];
-      return VS.filter(function(v){ return v.date && (!f || v.date >= f) && (!t || v.date <= t); }).map(function(v){ return v.unit; });
-    }
-    function refresh(){
-      var sc = radio("xScope"), k = radio("xKind");
-      $("xOne").hidden = sc !== "one"; $("xSev").hidden = sc !== "several"; $("xDates").hidden = sc !== "dates";
-      $("xWhyL").hidden = $("xToL").hidden = k !== "copy";
-      var vs = chosen();
-      $("xPick").textContent = vs.length ? (vs.length + " vehicle" + (vs.length === 1 ? "" : "s") + " chosen" + (vs.length <= 6 ? ": " + vs.map(function(u){ return "NR" + u; }).join(", ") : "") + ".") : (sc === "dates" ? "No vehicle installed in that range yet." : "");
-      var tb = $("xHist"); tb.innerHTML = ""; var set = {}; vs.forEach(function(u){ set[u] = 1; });
-      var rows = KNOWN.concat(S.xruns).filter(function(r){ return r.veh.some(function(u){ return set[u]; }); }).reverse();
-      if (!vs.length) { var tr = el("tr"), td = el("td", "", "Choose vehicles to see their earlier exports."); td.colSpan = 6; tr.append(td); tb.append(tr); return; }
-      if (!rows.length) { var tr2 = el("tr"), td2 = el("td", "", "No earlier exports for " + (vs.length === 1 ? "NR" + vs[0] : "these vehicles") + "."); td2.colSpan = 6; tr2.append(td2); tb.append(tr2); return; }
-      rows.forEach(function(r){ var tr = el("tr"); [r.t, r.job, r.kind, r.veh.length > 3 ? r.veh.length + " vehicles" : r.veh.map(function(u){ return "NR" + u; }).join(", "), r.who].forEach(function(x){ tr.append(el("td", "", x)); });
-        var td = el("td"); td.append(el("div", "", r.file || "")); if (r.sha) td.append(el("div", "sha", r.sha.slice(0, 16) + "…")); tr.append(td); tb.append(tr); });
-    }
-    [].forEach.call(document.querySelectorAll('#l3only input[name="xKind"], #l3only input[name="xScope"]'), function(x){ x.addEventListener("change", refresh); });
-    ["xVeh", "xFrom", "xTill"].forEach(function(id){ $(id).addEventListener("change", refresh); });
-    $("xList").addEventListener("change", refresh); refresh();
     function call(body){
       return fetch(SVC, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body), redirect: "follow"})
         .then(function(r){ if (!r.ok) throw new Error("The Export Service answered " + r.status + "."); return r.json(); })
         .then(function(j){ if (!j || j.ok === false) { var e = new Error((j && j.error) || "The Export Service refused the request."); e.svc = j; throw e; } return j; });
     }
-    var STAGE = {queued: "Waiting to start", gathering: "Gathering records", hashing: "Checking hashes", zipping: "Zipping", checking: "Checking the zip", uploading: "Saving the zip", done: "Done"};
+    var VS = (D.vehicles || []).slice().sort(function(a, b){ return (b.step || 0) - (a.step || 0) || String(a.uid).localeCompare(String(b.uid)); });
+    var byUnit = {}; VS.forEach(function(v){ byUnit[v.unit] = v; });
+    var HAS = null;   // units with TEST records, from export.units
+    function vlab(v){ var mm = [v.make, v.model].filter(Boolean).join(" "); return [v.uid, mm, S.released[v.uid] ? "ICR released" : (v.status || "Pending")].filter(Boolean).join(" · ") + (HAS && !HAS[v.unit] ? " (no TEST records yet)" : ""); }
+    function fillVeh(){
+      var sel = $("xVeh"), keep = sel.value; sel.innerHTML = ""; var o0 = el("option", "", "Choose a vehicle"); o0.value = ""; sel.append(o0);
+      var lst = $("xList"); var ticked = {}; [].forEach.call(lst.querySelectorAll("input:checked"), function(c){ ticked[c.value] = 1; }); lst.innerHTML = "";
+      VS.forEach(function(v){ var o = el("option", "", vlab(v)); o.value = v.unit; if (HAS && !HAS[v.unit]) o.disabled = true; sel.append(o);
+        var l = el("label", "l3chk"); var c = document.createElement("input"); c.type = "checkbox"; c.value = v.unit; c.checked = !!ticked[v.unit]; if (HAS && !HAS[v.unit]) c.disabled = true; l.append(c, document.createTextNode(" " + vlab(v))); lst.append(l); });
+      sel.value = keep;
+    }
+    fillVeh();
+    if (!inCloud) call({op: "export.units", board: "TEST"}).then(function(j){ var u = j.units || j.result || j; if (Array.isArray(u)) { HAS = {}; u.forEach(function(x){ HAS[String(x)] = 1; }); fillVeh(); refresh(); } }).catch(function(){});
+    function radio(n){ var x = document.querySelector('#l3only input[name="' + n + '"]:checked'); return x ? x.value : ""; }
+    function scope(){   // -> {vehicles: [...] | "all", from, to, units: [...] for the history}
+      var sc = radio("xScope");
+      if (sc === "one") return $("xVeh").value ? {vehicles: [$("xVeh").value]} : null;
+      if (sc === "several") { var vs = [].slice.call($("xList").querySelectorAll("input:checked")).map(function(c){ return c.value; }); return vs.length ? {vehicles: vs} : null; }
+      if (sc === "all") return {vehicles: "all"};
+      var f = $("xFrom").value, t = $("xTill").value; if (!f && !t) return null;
+      var o = {vehicles: "all"}; if (f) o.from = f; if (t) o.to = t; return o;
+    }
+    function missing(v){ var m = []; if (!v.icr || /PROVISIONAL/i.test(v.icr || "")) m.push("ICR not issued"); if (!v.accepted) m.push("MBTA QA acceptance"); var n = openItems(v.uid).length; if (n) m.push(n + " follow-up item" + (n === 1 ? "" : "s") + " open"); return m.length ? m.join("; ") : "nothing outstanding on the dashboard"; }
+    function stateFor(units){ var st = {}; units.forEach(function(u){ var v = byUnit[u]; if (v) st[u] = {step: v.step || 0, installStatus: S.released[v.uid] ? "ICR released" : (v.status || "Pending"), missing: missing(v)}; }); return st; }
+    var histSeq = 0;
+    function refresh(){
+      var sc = radio("xScope"), k = radio("xKind");
+      $("xOne").hidden = sc !== "one"; $("xSev").hidden = sc !== "several"; $("xDates").hidden = sc !== "dates";
+      $("xWhyL").hidden = $("xToL").hidden = k !== "override";
+      var o = scope();
+      $("xPick").textContent = !o ? "" : o.vehicles === "all" ? (sc === "dates" ? "Every vehicle with a record dated " + (o.from || "…") + " to " + (o.to || "…") + "." : "Every vehicle with TEST records.") : o.vehicles.length + " vehicle" + (o.vehicles.length === 1 ? "" : "s") + " chosen" + (o.vehicles.length <= 6 ? ": " + o.vehicles.map(function(u){ return "NR" + u; }).join(", ") : "") + ".";
+      var tb = $("xHist"); tb.innerHTML = "";
+      function msg(t){ var tr = el("tr"), td = el("td", "", t); td.colSpan = 6; tr.append(td); tb.append(tr); }
+      if (!o) return msg("Choose vehicles to see their earlier exports.");
+      if (inCloud) return msg("The earlier exports list loads on the GitHub copy of this page.");
+      msg("Reading the Export Log…"); var my = ++histSeq;
+      call({op: "export.history", board: "TEST", vehicles: o.vehicles}).then(function(j){
+        if (my !== histSeq) return; tb.innerHTML = ""; var rows = j.rows || j.history || [];
+        if (!rows.length) return msg("No earlier exports for " + (o.vehicles === "all" ? "any vehicle" : o.vehicles.length === 1 ? "NR" + o.vehicles[0] : "these vehicles") + ".");
+        rows.forEach(function(r){ var tr = el("tr"); var vv = Array.isArray(r.vehicles) ? r.vehicles : String(r.vehicles || "").split(/[,\s]+/).filter(Boolean);
+          [r.when, r.jobId, r.kind + (r.countsForEBuilder && !/^none/i.test(r.countsForEBuilder) ? " · counts for eBuilder" : ""), vv.length > 3 ? vv.length + " vehicles" : vv.map(function(u){ return /^NR/.test(u) ? u : "NR" + u; }).join(", "), r.by].forEach(function(x){ tr.append(el("td", "", x == null ? "" : String(x))); });
+          var td = el("td"); td.append(el("div", "", r.zipName || r.result || "")); if (r.zipSha256) td.append(el("div", "sha", String(r.zipSha256).slice(0, 16) + "…")); tr.append(td); tb.append(tr); });
+      }).catch(function(e){ if (my === histSeq) { tb.innerHTML = ""; msg("Could not read the Export Log: " + e.message); } });
+    }
+    [].forEach.call(document.querySelectorAll('#l3only input[name="xKind"], #l3only input[name="xScope"]'), function(x){ x.addEventListener("change", refresh); });
+    ["xVeh", "xFrom", "xTill"].forEach(function(id){ $(id).addEventListener("change", refresh); });
+    $("xList").addEventListener("change", refresh); refresh();
+    var STAGE = {queued: "Waiting to start", gathering: "Gathering records", sheets: "Making contact sheets", stamping: "Stamping", hashing: "Checking hashes", zipping: "Zipping", checking: "Checking the zip", uploading: "Saving the zip", done: "Done"};
     function mb(n){ return (n / 1048576).toFixed(1) + " MB"; }
-    var KN = {copy: "Override copy", prov: "Provisional"};
+    var KN = {override: "Override copy", provisional: "Provisional"};
     var busy = false;
     $("xGo").addEventListener("click", function(){
       if (busy) return;
-      var btn = $("xGo"), m = $("xMsg"), bw = $("xBarWrap"), bar = $("xBar"), res = $("xRes"), vs = chosen(), k = radio("xKind");
+      var btn = $("xGo"), m = $("xMsg"), bw = $("xBarWrap"), bar = $("xBar"), res = $("xRes"), o = scope(), k = radio("xKind");
       function fail(t){ m.className = "l3msg err"; m.textContent = t; btn.disabled = false; busy = false; }
       function finish(){ btn.disabled = false; busy = false; refresh(); }   // never locked after a run (EXP-56)
       m.className = "l3msg"; res.hidden = true; res.innerHTML = "";
-      if (!vs.length) return fail("Choose the vehicles first.");
+      if (!o) return fail("Choose the vehicles first.");
       if (!S.who) { xw.focus(); return fail("Type your name first, so the Export Log shows who ran it."); }
-      if (k === "copy" && (!$("xWhy").value.trim() || !$("xTo").value.trim())) return fail("An override copy needs a reason and who it is delivered to.");
-      busy = true; btn.disabled = true; bw.hidden = false; bar.style.width = "2%";
-      var real = !inCloud && k === "copy" && vs.length === 1 && LIVEVEH[vs[0]];
-      if (!real) {   // stub until GATE's patch is on TEST (R-1717)
-        var why = inCloud ? "this Cloud view cannot reach the Export Service" : (k === "prov" ? "Provisional exports" : vs.length > 1 ? "multi-vehicle exports" : "this vehicle's TEST records") + " are not in the Export Service on TEST yet (GATE, R-1717)";
-        var job = "STUB-" + (S.xruns.length + 1), pct = 2;
-        m.textContent = job + ": stub run, " + vs.length + " vehicle" + (vs.length === 1 ? "" : "s") + "…";
-        var iv = setInterval(function(){ pct += 14; bar.style.width = Math.min(pct, 100) + "%"; if (pct >= 100) { clearInterval(iv);
-          S.xruns.push({t: nowET(), job: job, kind: KN[k] + " (stub)", veh: vs, who: S.who, file: "no zip (stub)", sha: ""}); save();
-          m.textContent = job + ": logged. No zip was built: " + why + ".";
-          res.hidden = false; res.append(el("b", "", "Stub run logged in this browser"), el("div", "", KN[k] + " · " + vs.length + " vehicle" + (vs.length === 1 ? "" : "s") + " · " + nowET()));
-          finish(); } }, 350);
-        return;
-      }
-      var veh = vs[0], q = {board: "TEST"};
-      m.textContent = "Starting…";
-      call({op: "export.start", board: "TEST", filters: {vehicles: [veh]}, override: true, reason: $("xWhy").value.trim(), deliverTo: $("xTo").value.trim(), runBy: S.who})
-        .then(function(j){
+      if (k === "override" && (!$("xWhy").value.trim() || !$("xTo").value.trim())) return fail("An override copy needs a reason and who it is delivered to.");
+      if (inCloud) return fail("This Cloud view cannot reach the Export Service. Use the GitHub copy of this page (link below).");
+      busy = true; btn.disabled = true; bw.hidden = false; bar.style.width = "2%"; m.textContent = "Starting…";
+      var units = o.vehicles === "all" ? VS.map(function(v){ return v.unit; }) : o.vehicles;
+      var filters = {vehicles: o.vehicles}; if (o.from) filters.from = o.from; if (o.to) filters.to = o.to;
+      var body = {op: "export.start", board: "TEST", kind: k, filters: filters, runBy: S.who, reason: k === "override" ? $("xWhy").value.trim() : "", deliverTo: k === "override" ? $("xTo").value.trim() : ""};
+      if (k === "provisional") body.state = stateFor(units);
+      var q = {};
+      call(body).then(function(j){
           q.jobId = j.jobId; q.jobToken = j.jobToken; var pv = j.preview || {};
-          m.textContent = j.jobId + ": NR" + veh + ", " + (pv.files || "?") + " files, " + (pv.bytes ? mb(pv.bytes) : "?") + ". Waiting to start (about a minute)…";
+          var pvv = pv.vehicles; var vtxt = Array.isArray(pvv) ? (pvv.length > 3 ? pvv.length + " vehicles" : pvv.map(function(u){ return /^NR/.test(u) ? u : "NR" + u; }).join(", ")) : (pvv || "");
+          m.textContent = j.jobId + ": " + KN[k] + (vtxt ? ", " + vtxt : "") + ", " + (pv.files || "?") + " files, " + (pv.bytes ? mb(pv.bytes) : "?") + ". Waiting to start (about a minute)…";
           var t0 = Date.now();
           (function poll(){
             call({op: "export.status", board: "TEST", jobId: q.jobId, jobToken: q.jobToken}).then(function(st){
@@ -674,8 +675,7 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
               m.textContent = q.jobId + ": " + label + (st.total && stage !== "queued" ? " " + (st.done || 0) + " of " + st.total : "") + (st.note ? " · " + st.note : "") + "…";
               if (stage !== "done") return setTimeout(poll, 3000);
               call({op: "export.result", board: "TEST", jobId: q.jobId, jobToken: q.jobToken}).then(function(r){
-                bar.style.width = "100%"; m.textContent = q.jobId + ": done (logged as an override COPY, not a release).";
-                S.xruns.push({t: nowET(), job: q.jobId, kind: "Override copy", veh: [veh], who: S.who, file: r.name || "", sha: r.sha256 || ""}); save();
+                bar.style.width = "100%"; m.textContent = q.jobId + ": done. Logged as " + (k === "override" ? "an override COPY" : "a Provisional export") + "; it changes no status and counts for nothing.";
                 res.hidden = false;
                 res.append(el("b", "", r.name || "Export"), el("div", "", mb(r.bytes || 0) + " · link valid until " + (r.expires || "24 h")), el("div", "sha", "SHA-256 " + (r.sha256 || "")));
                 if (/^https:\/\//.test(r.url || "")) { var a = el("a", "l3btn pri", "Download"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; res.append(a); }
