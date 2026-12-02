@@ -314,6 +314,7 @@ footer .fx{font-size:11.5px;color:var(--muted);margin-top:10px}
 @media print{ .chips{display:none} .tblwrap{max-height:none;overflow:visible} section{break-inside:avoid} }
 a.rl.short{color:#C8202C;font-weight:700;text-decoration-color:#C8202C}.shortnote{color:#C8202C;font-size:12px;font-weight:600}
 .cnt{color:#6B7178;font-size:.85em;font-weight:500;white-space:nowrap}.cnt.short{color:#C8202C;font-weight:700}
+.cntsrc{font-size:12px;color:#6B7178;margin:6px 0 0}
 </style>
 <style>:root{--stick:68px}</style><style>.acc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 10px;font-size:12px;color:#555}.acc b{font-weight:600;color:#333;margin-right:2px}.acc .ac{border:1.5px solid currentColor;border-radius:999px;padding:2px 9px;font-weight:700;font-size:11.5px;background:#fff}.acc .an{flex-basis:100%;font-size:12px;color:#666}@media print{.acc{display:none}}</style></head>
 <body>
@@ -754,16 +755,46 @@ const fmtS = iso => { const [y,m,d] = iso.split("-").map(Number); return MONTHS[
 const LK = D.links || {};
 const LKEYS = Object.keys(LK).sort((a,b) => b.length - a.length);
 const LRE = LKEYS.length ? new RegExp("(" + LKEYS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g") : null;
-// R-1751: filed of expected beside every counted record link (Records Map section 4 'Expected count'); red when short
-function cnt(id, a, frag){
-  const C = D.counts || {}; const c = C[id] || C[String(id).replace(/ Rev (\d)/, " Rev$1")]; if (!c) return;
-  const short = c.filed < c.expected || (c.missing || []).length > 0;
-  let t = c.kind === "files" ? c.filed + " of " + c.expected + " files (" + c.note + ")" : c.footer ? c.filed + " of " + c.expected + " pp" : c.filed + " pp";
-  if (c.kind === "files" && c.url) a.href = c.url;   // a multi-file record opens the whole set
-  const s = el("span", "cnt" + (short ? " short" : ""), " · " + t + (short && c.missing.length ? ", missing " + c.missing.join(", ") : ""));
-  s.title = (c.kind === "files" ? "Files expected for this record type: " + c.note + "." : c.footer ? "Pages per the document's own 'Page x of y' footer." : "The PDF's own page count (the document prints no 'Page x of y').") + " Counted " + D.countsRead + ".";
-  frag.append(s);
+// R-1751: filed of expected beside every record link. GitHub copy: read live from the records (records.counts, GATE) when the page opens.
+// Cloud copy (cannot call out): the labelled snapshot taken at build. Dan 12/2 4:23-4:44 PM ET.
+const CNT_SVC = "https://script.google.com/macros/s/AKfycbwRyl36J5M_HqNqX416nG0SIjN58yM1nt1k3osk3qxV0_rTIYNdkg_vaiYuACsOmb6o/exec";
+const CNT_LIVE = /github\.io$|^localhost$|^127\./.test(location.hostname);
+const CNT = {recs: null, state: CNT_LIVE ? "loading" : "snapshot", read: "", ph: []};
+function cnt(id, a, frag){ const s = el("span", "cnt", CNT.state === "loading" ? " · counting…" : ""); frag.append(s); CNT.ph.push({id: String(id), a, s}); if (CNT.state !== "loading") paintOne(CNT.ph[CNT.ph.length - 1]); }
+function cntSnap(id){
+  const C = D.counts || {}, c = C[id] || C[id.replace(/ Rev (\d)/, " Rev$1")];
+  if (c) return {kind: c.kind, filed: c.filed, expected: c.kind === "files" || c.footer ? c.expected : null, missing: c.missing || [], url: c.kind === "files" ? c.url : "", note: c.note};
+  const s = (D.sets || {})[id]; if (s) return {kind: "pages", filed: s.filed, expected: s.expected, missing: s.missing || [], url: s.url, note: s.note};
+  return null;
 }
+function cntLive(id){
+  const R = CNT.recs || {}; let m;
+  const fromCopy = (r, re) => { const cp = (r.copies || []).find(c => re.test(c.name)); return cp && cp.pages != null ? {kind: "pages", filed: cp.pages, expected: cp.footer || null, missing: cp.footer && cp.footer !== cp.pages ? ["footer says " + cp.footer + " pages"] : [], url: r.url} : null; };
+  if (R[id]) { const r = R[id]; return Object.assign({}, r, {url: r.url, multi: r.kind === "files" || /^QA-FOK-\d\d-\d+$/.test(id)}); }
+  if (id === "SDD-119") return R["SDD-119 V000"] || null;
+  if ((m = id.match(/^(ICR-NR-\d+) (?:Rev ?(\d+)|PROVISIONAL)$/))) { const r = R[m[1]]; if (!r) return null; return m[2] ? fromCopy(r, new RegExp(" Rev" + m[2] + " ")) : r; }
+  if ((m = id.match(/^(WN-FOK-\d+)( Issued)?$/))) { const r = R[m[1]]; if (!r) return null; return fromCopy(r, m[2] ? /Issued/ : /Returned/) || r; }
+  if (R[id + " prefilled"]) return R[id + " prefilled"];
+  return null;
+}
+function paintOne(p){
+  const c = CNT.state === "live" ? cntLive(p.id) : CNT.state === "snapshot" ? cntSnap(p.id) : null;
+  if (!c) { p.s.textContent = ""; return; }
+  if (c.filed == null) { p.s.textContent = ""; return; }
+  const qa = /^QA-FOK-\d\d-\d+$/.test(p.id) && c.expected;
+  const short = (c.expected != null && c.filed < c.expected) || (c.missing || []).length > 0;
+  let t = c.kind === "files" ? c.filed + " of " + (c.expected != null ? c.expected : "?") + " files" + (c.note ? " (" + c.note + ")" : (c.expected === 2 ? " (pdf + xlsx)" : ""))
+        : qa ? c.filed + " of " + c.expected + " (p1-p" + (c.expected - 1) + " + witness page)"
+        : c.expected != null ? c.filed + " of " + c.expected + " pp" : c.filed + " pp";
+  p.s.className = "cnt" + (short ? " short" : ""); p.s.textContent = " · " + t + (short && (c.missing || []).length ? ", missing " + c.missing.join(", ") : "");
+  if (short) p.a.classList.add("short"); else p.a.classList.remove("short");
+  if (c.url && (c.kind === "files" || qa)) p.a.href = c.url;   // a multi-file record opens the whole set, not page 1
+  p.s.title = (c.rule ? "Rule: " + c.rule + ". " : "") + (CNT.state === "live" ? "Read live from the records " + (c.read || CNT.read) + "." : "Snapshot " + (D.countsRead || "") + " (this copy cannot read the records live).");
+}
+function paintAll(){ CNT.ph.forEach(paintOne); const n = document.getElementById("cntsrc"); if (n) n.textContent = CNT.state === "live" ? "Page counts read live from the records, " + CNT.read + "." : CNT.state === "snapshot" ? "Page counts: snapshot " + (D.countsRead || "") + ". This Cloud copy cannot read the records live; the GitHub copy does." : CNT.state === "error" ? "Page counts could not be read just now." : "Reading page counts…"; }
+if (CNT_LIVE) fetch(CNT_SVC, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({op: "records.counts", board: "TEST", ids: "all"}), redirect: "follow"})
+  .then(r => r.json()).then(j => { if (!j || j.ok === false) throw new Error((j && j.error) || "refused"); CNT.recs = {}; (j.records || []).forEach(r => { CNT.recs[r.id] = r; if (!CNT.read && r.read) CNT.read = r.read; }); CNT.state = "live"; paintAll(); })
+  .catch(() => { CNT.state = "error"; paintAll(); });
 function linked(text){ const frag = document.createDocumentFragment(); if (!LRE || !text) { frag.append(text || ""); return frag; }
   String(text).split(LRE).forEach(part => { if (LK[part]) { const a = el("a", "rl", part); a.href = LK[part]; a.target = "_blank"; a.rel = "noopener"; frag.append(a); cnt(part, a, frag); } else if (part) frag.append(part); });
   return frag; }
@@ -835,21 +866,17 @@ fok.forEach(v => {
   const add = (k, val) => { f.append(el("dt", null, k), lel("dd", null, val)); };
   add("Work notification", v.wn + " · Rev 0 returned by MBTA");
   add("Installed", v.date ? fmt(v.date) : "—");
-  { // R-1751: a multi-file record shows expected vs filed pages and opens the whole set
-    const qid = "QA-" + v.wn.slice(3) + "-" + v.unit, rs = (D.sets || {})[qid];
-    if (v.accepted && rs) {
-      f.append(el("dt", null, "QA (MBTA witness)")); const dd = el("dd"); dd.append("Accepted · ");
-      const a = el("a", "rl" + (rs.filed < rs.expected ? " short" : ""), qid + " · " + rs.filed + " of " + rs.expected + " (" + rs.note + ")");
-      a.href = rs.url; a.target = "_blank"; a.rel = "noopener";
-      a.title = rs.filed < rs.expected ? "Missing: " + rs.missing.join(", ") + ". Opens every page of " + qid + " " + rs.rev + " in Drive. Counted " + D.setsRead + "." : "All pages filed. Opens every page of " + qid + " " + rs.rev + " in Drive. Counted " + D.setsRead + ".";
-      dd.append(a); if (rs.filed < rs.expected) dd.append(el("span", "shortnote", " missing " + rs.missing.join(", "))); f.append(dd);
-    } else add("QA (MBTA witness)", v.accepted ? "Accepted · " + qid : "Records being filed");
+  { // R-1751: QA field-signed record: filed of expected, opens every page
+    const qid = "QA-" + v.wn.slice(3) + "-" + v.unit;
+    if (v.accepted) { f.append(el("dt", null, "QA (MBTA witness)")); const dd = el("dd"); dd.append("Accepted · "); const a = el("a", "rl", qid); a.href = LK[qid] || "#"; a.target = "_blank"; a.rel = "noopener"; dd.append(a); cnt(qid, a, dd); f.append(dd); }
+    else add("QA (MBTA witness)", "Records being filed");
   }
   add("Completion report", v.icr || (v.prov ? v.prov + " (not issued)" : "To follow"));
   add("Follow-up items open", openFu ? D.items.filter(f => f.unit === v.uid && isOpen(f)).map(f => f.id).join(", ") : "None");
   const vc = vColor(v.uid); if (vc) { f.append(el("dt", null, "Escalation")); const dd = el("dd"); const pe = el("span", "pill"); pe.textContent = ({Red:"Escalate",Grey:"Held"})[vc] || vc; pe.style.background = ESC[vc]; pe.style.color = vc === "Yellow" ? "#1F2326" : "#fff"; dd.append(pe); f.append(dd); }
   c.append(f); $("#fokcards").append(c);
 });
+{ const n = el("p", "cntsrc"); n.id = "cntsrc"; $("#fokcards").after(n); paintAll(); }
 
 // ---------- 3 Flow: vertical rail (DU3 Maps design, FLOW) with the live step card beside it ----------
 const atStep = s => s.n === 9 ? D.vehicles.filter(v => D.items.some(f => f.unit === v.uid && isOpen(f))) : D.vehicles.filter(v => v.step === s.n);
