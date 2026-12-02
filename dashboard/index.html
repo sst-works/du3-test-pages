@@ -770,11 +770,12 @@ function cntSnap(id){
 function cntLive(id){
   const R = CNT.recs || {}; let m;
   const fromCopy = (r, re) => { const cp = (r.copies || []).find(c => re.test(c.name)); return cp && cp.pages != null ? {kind: "pages", filed: cp.pages, expected: cp.footer || null, missing: cp.footer && cp.footer !== cp.pages ? ["footer says " + cp.footer + " pages"] : [], url: r.url} : null; };
-  if (R[id]) { const r = R[id]; return Object.assign({}, r, {url: r.url, multi: r.kind === "files" || /^QA-FOK-\d\d-\d+$/.test(id)}); }
-  if (id === "SDD-119") return R["SDD-119 V000"] || null;
-  if ((m = id.match(/^(ICR-NR-\d+) (?:Rev ?(\d+)|PROVISIONAL)$/))) { const r = R[m[1]]; if (!r) return null; return m[2] ? fromCopy(r, new RegExp(" Rev" + m[2] + " ")) : r; }
+  const V = (r, rid) => r ? Object.assign({}, r, {vid: rid}) : null;
+  if (R[id]) return V(R[id], id);
+  if (id === "SDD-119") return V(R["SDD-119 V000"], "SDD-119 V000");
+  if ((m = id.match(/^(ICR-NR-\d+) (?:Rev ?(\d+)|PROVISIONAL)$/))) { const r = R[m[1]]; if (!r) return null; const lat = (r.latest || "").match(/ Rev(\d+) /); return m[2] && !(lat && lat[1] === m[2]) ? fromCopy(r, new RegExp(" Rev" + m[2] + " ")) : V(r, m[1]); }
   if ((m = id.match(/^(WN-FOK-\d+)( Issued)?$/))) { const r = R[m[1]]; if (!r) return null; return fromCopy(r, m[2] ? /Issued/ : /Returned/) || r; }
-  if (R[id + " prefilled"]) return R[id + " prefilled"];
+  if (R[id + " prefilled"]) return V(R[id + " prefilled"], id + " prefilled");
   return null;
 }
 function paintOne(p){
@@ -788,7 +789,8 @@ function paintOne(p){
         : c.expected != null ? c.filed + " of " + c.expected + " pp" : c.filed + " pp";
   p.s.className = "cnt" + (short ? " short" : ""); p.s.textContent = " · " + t + (short && (c.missing || []).length ? ", missing " + c.missing.join(", ") : "");
   if (short) p.a.classList.add("short"); else p.a.classList.remove("short");
-  if (c.url && (c.kind === "files" || qa)) p.a.href = c.url;   // a multi-file record opens the whole set, not page 1
+  if (CNT.state === "live" && c.vid) p.a.href = "../record/?id=" + encodeURIComponent(c.vid);   // R-1751: every counted record opens the record viewer (all pages in order, missing parts red)
+  else if (CNT.state !== "live" && c.url && (c.kind === "files" || qa)) p.a.href = c.url;
   p.s.title = (c.rule ? "Rule: " + c.rule + ". " : "") + (CNT.state === "live" ? "Read live from the records " + (c.read || CNT.read) + "." : "Snapshot " + (D.countsRead || "") + " (this copy cannot read the records live).");
 }
 function paintAll(){ CNT.ph.forEach(paintOne); const n = document.getElementById("cntsrc"); if (n) n.textContent = CNT.state === "live" ? "Page counts read live from the records, " + CNT.read + "." : CNT.state === "snapshot" ? "Page counts: snapshot " + (D.countsRead || "") + ". This Cloud copy cannot read the records live; the GitHub copy does." : CNT.state === "error" ? "Page counts could not be read just now." : "Reading page counts…"; }

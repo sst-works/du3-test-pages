@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TEST · DU3 record viewer</title>
+<style>
+:root{--red:#C8202C;--ink:#1F2326;--mute:#6B7178;--line:#E4E6E9}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#F6F7F8}
+.band{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;display:flex;align-items:center;gap:10px;padding:8px 12px;font-weight:700;font-size:13px}
+.band a{color:#fff;background:#0066FF;border-radius:6px;padding:5px 10px;text-decoration:none;font-weight:800}
+main{max-width:980px;margin:0 auto;padding:14px 12px 40px}
+h1{font-size:22px;margin:6px 0 2px}.sub{color:var(--mute);font-size:13px;margin-bottom:12px}
+.sum{font-weight:700;margin:0 0 14px}.sum.short{color:var(--red)}
+.part{background:#fff;border:1px solid var(--line);border-radius:10px;margin:0 0 14px;overflow:hidden}
+.ph{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.ph b{font-size:14px}.ph span{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.body{padding:8px;min-height:60px}.body img,.body canvas{display:block;width:100%;height:auto;margin:0 auto 8px;border:1px solid var(--line);border-radius:4px;background:#fff}
+.missing{border:2px dashed var(--red);background:#FFF5F5}.missing .ph b,.missing .body{color:var(--red);font-weight:700}
+.missing .body{display:flex;align-items:center;justify-content:center;min-height:120px;font-size:16px}
+.load{color:var(--mute);font-size:13px;padding:10px}.err{color:var(--red);font-weight:600;padding:10px}
+.fb a{color:#0050C8}
+</style></head><body>
+<div class="band"><a href="../l3harris/">◀ Dashboard</a>TEST DATA SET · record viewer</div>
+<main><h1 id="t">Record</h1><div class="sub" id="s"></div><p class="sum" id="sum"></p><div id="parts"></div></main>
+<script type="module">
+import * as pdfjs from "./pdf.min.mjs";
+pdfjs.GlobalWorkerOptions.workerSrc = "./pdf.worker.min.mjs";
+const SVC = "https://script.google.com/macros/s/AKfycbwRyl36J5M_HqNqX416nG0SIjN58yM1nt1k3osk3qxV0_rTIYNdkg_vaiYuACsOmb6o/exec";
+const $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const call = b => fetch(SVC, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(b), redirect: "follow"}).then(r => r.json()).then(j => { if (!j || j.ok === false) throw new Error((j && j.error) || "refused"); return j; });
+const id = new URLSearchParams(location.search).get("id") || "";
+$("t").textContent = id || "No record chosen"; document.title = "TEST · " + id;
+const b64 = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+async function drawPdf(bytes, into){
+  const doc = await pdfjs.getDocument({data: bytes}).promise;
+  for (let n = 1; n <= doc.numPages; n++){
+    const pg = await doc.getPage(n), w = Math.min(into.clientWidth || 900, 1600);
+    const v1 = pg.getViewport({scale: 1}), scale = (w / v1.width) * (window.devicePixelRatio || 1);
+    const vp = pg.getViewport({scale}), c = el("canvas"); c.width = vp.width; c.height = vp.height; c.setAttribute("aria-label", "page " + n + " of " + doc.numPages);
+    into.append(c); await pg.render({canvasContext: c.getContext("2d"), viewport: vp}).promise;
+  }
+  return doc.numPages;
+}
+if (id) call({op: "records.counts", board: "TEST", ids: [id]}).then(j => {
+  const r = (j.records || []).find(x => x.id === id);
+  if (!r) { $("sum").textContent = "This record was not found on TEST."; return; }
+  const short = (r.expected != null && r.filed < r.expected) || (r.missing || []).length;
+  $("s").textContent = (r.rule ? r.rule + " · " : "") + "read " + (r.read || "");
+  $("sum").className = "sum" + (short ? " short" : "");
+  $("sum").textContent = (r.kind === "files" ? r.filed + " of " + r.expected + " files" : r.expected != null ? r.filed + " of " + r.expected + (r.kind === "pages" ? " pages" : "") : r.filed + " pages") + (short && (r.missing || []).length ? " · missing " + r.missing.join(", ") : "");
+  const files = r.files && r.files.length ? r.files : [];
+  if (!files.length) { const p = el("p", "fb"); p.append("No page list for this record. "); const a = el("a", null, "Open it in Drive"); a.href = r.url; a.target = "_blank"; p.append(a); $("parts").append(p); return; }
+  files.forEach(f => {
+    const box = el("section", "part" + (f.missing ? " missing" : "")), h = el("div", "ph"); h.append(el("b", null, f.part), el("span", null, f.missing ? "not filed" : (f.name || "")));
+    const body = el("div", "body"); box.append(h, body); $("parts").append(box);
+    if (f.missing) { body.textContent = "Missing: " + f.part; return; }
+    body.append(el("div", "load", "Loading…"));
+    call({op: "records.file", board: "TEST", id: f.id}).then(async x => {
+      body.textContent = ""; const bytes = b64(x.data);
+      if (/^image\//.test(x.mime || f.mime)) { const img = el("img"); img.alt = f.part; img.src = URL.createObjectURL(new Blob([bytes], {type: x.mime || f.mime})); body.append(img); }
+      else if (/pdf/.test(x.mime || f.mime)) await drawPdf(bytes, body);
+      else { const a = el("a", null, "Download " + (x.name || f.name)); a.href = URL.createObjectURL(new Blob([bytes], {type: x.mime})); a.download = x.name || f.name; body.append(a); }
+    }).catch(e => { body.textContent = ""; const p = el("div", "err fb", (/switched off/i.test(e.message) ? "Page view is switched off. " : "Could not load this page (" + e.message + "). ")); const a = el("a", null, "Open in Drive"); a.href = f.id ? "https://drive.google.com/file/d/" + f.id + "/view" : r.url; a.target = "_blank"; p.append(a); body.append(p); });
+  });
+}).catch(e => { $("sum").className = "sum short"; $("sum").textContent = "Could not read the record just now (" + e.message + ")."; });
+</script></body></html>
