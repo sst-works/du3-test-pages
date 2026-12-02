@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DU3 Presentation Menu</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;600&display=swap');
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#eef1f3,#22272b);--ink:light-dark(#111416,#f2f4f5);--sub:light-dark(#3d4345,#b9c0c4);--red:#e5232a;--line:light-dark(#b8c0c6,#3a4146)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
+.env{background:#C8102E;color:#fff;text-align:center;font-weight:800;letter-spacing:.08em;font-size:15px;padding:10px 14px}
+.env span{font-weight:600;letter-spacing:0;font-size:13px;opacity:.95}
+.band{padding:clamp(18px,4vw,40px) max(5vw,14px);max-width:860px;margin:0 auto}
+h1{font:800 34px/1.05 "Inter Tight",Arial,sans-serif;margin:0 0 4px;letter-spacing:-.01em}
+h1 b{color:var(--red)}h1 i{font-style:normal;color:var(--sub)}
+.rule{height:4px;background:var(--red);border-radius:2px;margin:10px 0 18px;max-width:120px}
+.list{display:grid;gap:10px}
+a.key{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:12px;padding:12px 16px;background:var(--panel);border:2px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;box-shadow:0 2px 0 var(--line)}
+a.key:hover{border-color:var(--red)}
+a.key:active{transform:translateY(2px);box-shadow:none}
+a.key:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.num{font:800 28px/1 "Inter Tight",Arial,sans-serif;color:var(--red);text-align:center}
+.t{font:700 18px/1.2 "Inter Tight",Arial,sans-serif}
+.n{font-size:13px;color:var(--sub);margin-top:2px}
+.foot{font-size:13px;color:var(--sub);margin-top:22px}
+@media(prefers-reduced-motion:reduce){a.key:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="env">TEST DATA SET <span>· a TEST copy of the DU3 data, open to view without signing in</span></div>
+<div class="band">
+<h1>DU3<i>.</i> <b>Presentation</b></h1>
+<div class="rule"></div>
+<div class="list" id="l"></div>
+<p class="foot">The DU3 project team presentation, in running order. Open one, then come back here for the next. Every item opens a TEST copy; the live project record is not shown here.</p>
+</div>
+<script>
+{
+const P=[
+["1","DU3 Records and Reporting","What the program receives, the contract it serves, how the record is handed over","../records-and-reporting/"],
+["2","Anatomy of an Installation","The project goals, then the steps","../anatomy/"],
+["3","SDD-119 Non-Revenue IWP, V001 DRAFT","The installation work plan","../sdd-119/"],
+["4","NR2778 end to end: Example Pack","One vehicle, every record in the order it was made","../example-pack/"],
+["5","DU3 Project Dashboard","Status of every vehicle","../dashboard/"],
+["6","MOBILE field app","The installers' photo and records app","https://sst-works.github.io/du3-mobile-test/"]
+];
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const key=(num,t,n,u)=>`<a class="key" href="${esc(u)}" target="_blank" rel="noopener"><span class="num">${esc(num)}</span><span><span class="t">${esc(t)}</span><br><span class="n">${esc(n)}</span></span></a>`;
+document.getElementById("l").innerHTML=P.map(p=>key(...p)).join("");
+}
+</script>
+</body>
+</html>
